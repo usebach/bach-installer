@@ -112,7 +112,7 @@ impl RenderOnce for FormButton {
             .relative()
             .top(px(press))
             .flex()
-            .flex_none()
+            .min_w_0()
             .items_center()
             .justify_center()
             .gap(px(6.))
@@ -126,7 +126,8 @@ impl RenderOnce for FormButton {
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap()
             .children(self.pending.then(|| Spinner::new().size(14.).color(fg)))
-            .child(self.label)
+            // The last resort on a very small screen: cut, never wrap.
+            .child(div().min_w_0().overflow_hidden().text_ellipsis().child(self.label))
             // A ring 2px outside the button, like a browser's focus outline.
             .children(self.focused.then(|| {
                 div()

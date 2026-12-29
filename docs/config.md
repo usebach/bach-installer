@@ -418,7 +418,7 @@ without a picture shows the app's logo large on a tint of the accent.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `preset` | none | A built-in layout to start from (above). |
-| `width` | `540`; `880` with a side panel; `600` with a banner | The window's width in points, 380 to 1400. |
+| `width` | `540`; `880` with a side panel; `600` with a banner | The window's width in points, 380 to 1400. It opens wider when long button labels need it, so buttons never wrap. |
 | `height` | as tall as the choices need | The window's height in points, 340 to 1000. Taller than the width makes a portrait window; when the choices don't fit, the card scrolls. The window never grows past 85% of the screen. |
 | `panel` | `"none"` | A panel at the `"left"` or `"right"` of the choices, or a banner across the `"top"`. |
 | `panel_size` | 46% of the window (40% with the heading on it); `190` for a banner | The panel's width, or a banner's height, in points (120 to 800). The choices keep at least 300 points. |

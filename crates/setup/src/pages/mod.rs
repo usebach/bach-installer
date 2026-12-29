@@ -15,6 +15,7 @@ mod license;
 mod ready;
 mod requirement;
 
+use crate::footer_fit::BUTTON_GAP;
 use bach_pack::i18n::Key;
 use gpui::{
     black, div, img, linear_color_stop, linear_gradient, px, solid_background, AnyElement, Context, ElementId, FontWeight,
@@ -362,8 +363,9 @@ pub fn subtitle_text(text: impl Into<SharedString>, theme: &Theme) -> AnyElement
 
 /// The footer line and the buttons, arranged as the layout says: the line
 /// beside the buttons, above them or not at all; the buttons right, left,
-/// centred or sharing the width; the main one last or first. Buttons that
-/// don't fit in one row (four with long translations) wrap onto a second.
+/// centred or sharing the width; the main one last or first. They always
+/// share one row: the window opens wide enough (`footer_fit`), and on a
+/// screen too small for that the labels end in an ellipsis.
 pub fn footer(meta: Option<SharedString>, mut buttons: Vec<AnyElement>, theme: &Theme) -> AnyElement {
     let layout = &theme.layout;
     if layout.primary == Primary::First {
@@ -383,7 +385,18 @@ pub fn footer(meta: Option<SharedString>, mut buttons: Vec<AnyElement>, theme: &
             .text_color(theme.muted_foreground)
             .child(text)
     };
-    let row = div().min_h(px(layout.button_height)).flex().flex_wrap().items_center().gap(px(8.));
+    let row = div().min_h(px(layout.button_height)).flex().items_center().gap(px(BUTTON_GAP));
+    // Each button in a holder that may shrink, and one that shares the
+    // whole width when the layout stretches them.
+    let stretch = layout.buttons == Buttons::Stretch;
+    let buttons = buttons.into_iter().map(|button| {
+        let holder = div().min_w_0().flex().flex_col().child(button);
+        if stretch {
+            holder.flex_auto()
+        } else {
+            holder
+        }
+    });
     let beside = layout.footer != Footer::Above && matches!(layout.buttons, Buttons::Right | Buttons::Left);
     let bar = if beside {
         // The line fills the room the buttons leave, even when it is empty.
@@ -397,8 +410,7 @@ pub fn footer(meta: Option<SharedString>, mut buttons: Vec<AnyElement>, theme: &
             Buttons::Right => row.justify_end().children(buttons),
             Buttons::Left => row.justify_start().children(buttons),
             Buttons::Center => row.justify_center().children(buttons),
-            // Each button in a column that stretches it across its share.
-            Buttons::Stretch => row.children(buttons.into_iter().map(|button| div().flex_1().min_w_0().flex().flex_col().child(button))),
+            Buttons::Stretch => row.children(buttons),
         };
         let above = shown.map(|text| {
             let holder = div().flex();

@@ -139,7 +139,11 @@ pub fn main() {
                 let kept = !args.preview && package.manifest.access.is_some();
                 kept.then(|| crate::system::secret::load(&package.manifest.app.id)).flatten()
             });
-            open(Assets { logo_svg }, title, theme, look, (rows, tall), move |window, cx| {
+            let widen: Widen = {
+                let (package, texts) = (package.clone(), texts.clone());
+                Box::new(move |layout, face, cx| crate::footer_fit::fit(layout, &package.manifest, &texts, face, removing, cx))
+            };
+            open(Assets { logo_svg }, title, theme, look, (rows, tall), Some(widen), move |window, cx| {
                 let view = SetupView::new(package, texts, mode, args.preview, given_key, cx);
                 window.focus(&view.focus_handle, cx);
                 view
@@ -156,7 +160,7 @@ pub fn main() {
                 Some(error) => i18n::fill(language.strings.problem_damaged, &[("error", &error)]),
             };
             let title = language.strings.problem_title.to_string();
-            open(Assets { logo_svg: None }, title.clone(), theme, WindowLook::bach(), (0, false), move |_, _| Problem {
+            open(Assets { logo_svg: None }, title.clone(), theme, WindowLook::bach(), (0, false), None, move |_, _| Problem {
                 title: title.into(),
                 message: message.into(),
                 close: language.strings.close.into(),
@@ -184,6 +188,9 @@ impl WindowLook {
     }
 }
 
+/// Widens the layout for the labels in the given text face.
+type Widen = Box<dyn FnOnce(&mut Arrangement, &SharedString, &App)>;
+
 /// Runs the app with one fixed-size window until it closes. `rows` sizes
 /// the window for that many rows of choices, or for a license (`tall`).
 fn open<V: Render + 'static>(
@@ -192,6 +199,7 @@ fn open<V: Render + 'static>(
     theme: ThemeChoice,
     look: WindowLook,
     (rows, tall): (usize, bool),
+    widen: Option<Widen>,
     build: impl FnOnce(&mut Window, &mut Context<V>) -> V + 'static,
 ) {
     gpui_platform::application().with_assets(assets).run(move |cx: &mut App| {
@@ -202,8 +210,14 @@ fn open<V: Render + 'static>(
         if let Some(missing) = missing {
             crate::log::line(&missing);
         }
-        let layout = look.layout;
-        let (width, height) = window_size(&layout, rows, tall);
+        let mut layout = look.layout;
+        // The height comes from the layout as written; only then may long
+        // button labels widen it, so every footer stays in one row.
+        let (_, height) = window_size(&layout, rows, tall);
+        if let Some(widen) = widen {
+            widen(&mut layout, &faces.text, cx);
+        }
+        let width = layout.width;
         let screen = cx.primary_display().map(|display| display.bounds().size);
         let (width, height) = match screen {
             Some(screen) if f32::from(screen.height) > 0. => {

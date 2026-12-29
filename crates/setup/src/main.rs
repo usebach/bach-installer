@@ -15,6 +15,8 @@ mod app;
 #[cfg(any(windows, target_os = "macos"))]
 mod assets;
 #[cfg(any(windows, target_os = "macos"))]
+mod footer_fit;
+#[cfg(any(windows, target_os = "macos"))]
 mod keyboard;
 #[cfg(any(windows, target_os = "macos"))]
 mod launch;
